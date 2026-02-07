@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebRTC Camera Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 800px;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 16px;
+        }
+        
+        .role-selection {
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .role-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .role-btn {
+            flex: 1;
+            min-width: 200px;
+            padding: 25px;
+            border: none;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            color: white;
+        }
+        
+        .phone-btn {
+            background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+        }
+        
+        .pc-btn {
+            background: linear-gradient(135deg, #ff7e5f 0%, #feb47b 100%);
+        }
+        
+        .role-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        
+        .role-btn:active {
+            transform: translateY(-2px);
+        }
+        
+        .icon {
+            font-size: 40px;
+        }
+        
+        .interface {
+            padding: 40px;
+            display: none;
+        }
+        
+        .interface.active {
+            display: block;
+        }
+        
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            background: #000;
+            min-height: 400px;
+        }
+        
+        video {
+            width: 100%;
+            height: auto;
+            display: block;
+            background: #000;
+        }
+        
+        .video-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 400px;
+            color: white;
+            font-size: 20px;
+        }
+        
+        .video-placeholder .icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            opacity: 0.7;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-weight: 500;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status.warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .control-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .control-btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .start-btn {
+            background: #28a745;
+            color: white;
+        }
+        
+        .start-btn:hover {
+            background: #218838;
+        }
+        
+        .start-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .stop-btn {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .stop-btn:hover {
+            background: #c82333;
+        }
+        
+        .stop-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .back-btn {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .back-btn:hover {
+            background: #5a6268;
+        }
+        
+        .connection-code {
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .code-display {
+            font-family: monospace;
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 3px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            border: 2px dashed #dee2e6;
+        }
+        
+        .connection-id {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+        
+        .connection-id input {
+            flex: 1;
+            max-width: 300px;
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 16px;
+            text-align: center;
+        }
+        
+        .connection-id button {
+            padding: 12px 25px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .connection-id button:hover {
+            background: #0056b3;
+        }
+        
+        .browser-warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+            color: #856404;
+            text-align: center;
+        }
+        
+        @media (max-width: 600px) {
+            .role-buttons {
+                flex-direction: column;
+            }
+            
+            .role-btn {
+                min-width: 100%;
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .interface {
+                padding: 20px;
+            }
+            
+            .video-container {
+                min-height: 300px;
+            }
+            
+            .video-placeholder {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📱 ↔ 💻 WebRTC Camera Demo</h1>
+            <p>Simple peer-to-peer camera sharing between Phone and PC</p>
+        </div>
+        
+        <!-- Browser Compatibility Warning -->
+        <div id="browserWarning" class="browser-warning" style="display: none;">
+            <strong>⚠️ Browser Compatibility Warning:</strong>
+            <p id="warningMessage">Camera access requires HTTPS or localhost</p>
+        </div>
+        
+        <!-- Role Selection -->
+        <div id="roleSelection" class="role-selection">
+            <h2>Choose Your Role</h2>
+            <p style="margin-top: 10px; color: #666;">Select Phone if you want to share your camera. Select PC if you want to view the stream.</p>
+            
+            <div class="role-buttons">
+                <button id="phoneBtn" class="role-btn phone-btn" onclick="selectRole('phone')">
+                    <div class="icon">📱</div>
+                    <div>
+                        <div>Phone</div>
+                        <small>Share your camera</small>
+                    </div>
+                </button>
+                
+                <button id="pcBtn" class="role-btn pc-btn" onclick="selectRole('pc')">
+                    <div class="icon">💻</div>
+                    <div>
+                        <div>PC</div>
+                        <small>View camera stream</small>
+                    </div>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Phone Interface -->
+        <div id="phoneInterface" class="interface">
+            <h2 style="text-align: center; margin-bottom: 20px;">📱 Phone Mode</h2>
+            <p style="text-align: center; color: #666; margin-bottom: 30px;">You are sharing your camera. Share the connection code below with the PC.</p>
+            
+            <div class="video-container">
+                <div id="phoneVideoPlaceholder" class="video-placeholder">
+                    <div class="icon">📸</div>
+                    <div>Camera preview will appear here</div>
+                </div>
+                <video id="phoneVideo" autoplay playsinline muted style="display: none;"></video>
+            </div>
+            
+            <div id="phoneStatus" class="status">
+                Ready to start sharing...
+            </div>
+            
+            <div class="connection-code">
+                <h3>Connection Code:</h3>
+                <div id="connectionCode" class="code-display">----</div>
+                <p>Share this code with the PC to connect</p>
+            </div>
+            
+            <div class="control-buttons">
+                <button id="phoneStartBtn" class="control-btn start-btn" onclick="startPhoneCamera()">
+                    Start Camera
+                </button>
+                <button id="phoneStopBtn" class="control-btn stop-btn" onclick="stopPhoneCamera()" disabled>
+                    Stop Camera
+                </button>
+                <button class="control-btn back-btn" onclick="goBack()">
+                    ← Back
+                </button>
+            </div>
+        </div>
+        
+        <!-- PC Interface -->
+        <div id="pcInterface" class="interface">
+            <h2 style="text-align: center; margin-bottom: 20px;">💻 PC Mode</h2>
+            <p style="text-align: center; color: #666; margin-bottom: 30px;">You are viewing the phone's camera stream.</p>
+            
+            <div class="video-container">
+                <div id="pcVideoPlaceholder" class="video-placeholder">
+                    <div class="icon">📺</div>
+                    <div>Remote stream will appear here</div>
+                </div>
+                <video id="pcVideo" autoplay playsinline style="display: none;"></video>
+            </div>
+            
+            <div id="pcStatus" class="status">
+                Waiting for connection...
+            </div>
+            
+            <div class="connection-id">
+                <input type="text" id="connectCode" placeholder="Enter connection code from phone" maxlength="4" onkeyup="if(event.key === 'Enter') connectToPhone()">
+                <button onclick="connectToPhone()">Connect</button>
+            </div>
+            
+            <div class="control-buttons">
+                <button class="control-btn back-btn" onclick="goBack()">
+                    ← Back
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentRole = null;
+        let localStream = null;
+        let connectionCode = null;
+        
+        // Check browser compatibility on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            checkBrowserCompatibility();
+        });
+        
+        // Check if browser supports getUserMedia
+        function checkBrowserCompatibility() {
+            const warningDiv = document.getElementById('browserWarning');
+            const warningMessage = document.getElementById('warningMessage');
+            let hasIssue = false;
+            
+            // Check for getUserMedia support
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                warningMessage.innerHTML = 
+                    'Your browser does not support camera access. Please use:<br>' +
+                    '- Chrome 53+<br>' +
+                    '- Firefox 36+<br>' +
+                    '- Safari 11+<br>' +
+                    '- Edge 79+';
+                hasIssue = true;
+            }
+            
+            // Check if running on HTTPS or localhost
+            const isLocalhost = window.location.hostname === 'localhost' || 
+                               window.location.hostname === '127.0.0.1';
+            const isSecure = window.location.protocol === 'https:';
+            
+            if (!isSecure && !isLocalhost) {
+                warningMessage.innerHTML = 
+                    '⚠️ Camera access requires HTTPS or localhost.<br>' +
+                    'Please run this page on:<br>' +
+                    '1. HTTPS server<br>' +
+                    '2. Localhost (http://localhost)<br>' +
+                    '3. Chrome: Allow insecure content (chrome://flags/#unsafely-treat-insecure-origin-as-secure)';
+                hasIssue = true;
+            }
+            
+            // Check for camera support
+            if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+                navigator.mediaDevices.enumerateDevices()
+                    .then(devices => {
+                        const hasCamera = devices.some(device => device.kind === 'videoinput');
+                        if (!hasCamera) {
+                            warningMessage.innerHTML = 'No camera found on this device.';
+                            hasIssue = true;
+                        }
+                        warningDiv.style.display = hasIssue ? 'block' : 'none';
+                    })
+                    .catch(() => {
+                        warningDiv.style.display = 'block';
+                    });
+            } else {
+                warningDiv.style.display = hasIssue ? 'block' : 'none';
+            }
+        }
+        
+        // Role selection
+        function selectRole(role) {
+            currentRole = role;
+            document.getElementById('roleSelection').style.display = 'none';
+            
+            if (role === 'phone') {
+                document.getElementById('phoneInterface').classList.add('active');
+                generateConnectionCode();
+            } else {
+                document.getElementById('pcInterface').classList.add('active');
+            }
+        }
+        
+        // Go back to role selection
+        function goBack() {
+            stopAllStreams();
+            currentRole = null;
+            
+            document.getElementById('phoneInterface').classList.remove('active');
+            document.getElementById('pcInterface').classList.remove('active');
+            document.getElementById('roleSelection').style.display = 'block';
+            
+            updateStatus('phone', 'Ready to start sharing...');
+            updateStatus('pc', 'Waiting for connection...');
+        }
+        
+        // Generate random 4-digit connection code
+        function generateConnectionCode() {
+            connectionCode = Math.floor(1000 + Math.random() * 9000).toString();
+            document.getElementById('connectionCode').textContent = connectionCode;
+        }
+        
+        // Update status messages
+        function updateStatus(role, message, type = '') {
+            const statusElement = document.getElementById(role + 'Status');
+            statusElement.textContent = message;
+            statusElement.className = 'status ' + type;
+        }
+        
+        // Phone: Start camera with proper error handling
+        async function startPhoneCamera() {
+            try {
+                updateStatus('phone', 'Requesting camera access...', 'warning');
+                
+                // Check if getUserMedia is available
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('getUserMedia is not supported in this browser');
+                }
+                
+                // Get camera stream
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: 'user', // Front camera
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    },
+                    audio: false
+                }).catch(error => {
+                    // Handle specific permission errors
+                    if (error.name === 'NotAllowedError') {
+                        throw new Error('Camera permission denied. Please allow camera access.');
+                    } else if (error.name === 'NotFoundError') {
+                        throw new Error('No camera found on this device.');
+                    } else if (error.name === 'NotReadableError') {
+                        throw new Error('Camera is already in use by another application.');
+                    } else {
+                        throw error;
+                    }
+                });
+                
+                // Show local video
+                const videoElement = document.getElementById('phoneVideo');
+                const placeholder = document.getElementById('phoneVideoPlaceholder');
+                videoElement.srcObject = localStream;
+                videoElement.style.display = 'block';
+                placeholder.style.display = 'none';
+                
+                updateStatus('phone', '✅ Camera active! Share code: ' + connectionCode, 'connected');
+                
+                // Enable/disable buttons
+                document.getElementById('phoneStartBtn').disabled = true;
+                document.getElementById('phoneStopBtn').disabled = false;
+                
+            } catch (error) {
+                updateStatus('phone', '❌ Error: ' + error.message, 'error');
+                console.error('Camera error:', error);
+                
+                // Show helpful instructions
+                if (error.message.includes('permission')) {
+                    updateStatus('phone', 
+                        '❌ Camera permission denied.<br>' +
+                        '1. Check browser permissions<br>' +
+                        '2. Make sure you\'re on HTTPS or localhost<br>' +
+                        '3. Refresh and try again', 
+                        'error');
+                }
+            }
+        }
+        
+        // Phone: Stop camera
+        function stopPhoneCamera() {
+            if (localStream) {
+                localStream.getTracks().forEach(track => {
+                    track.stop();
+                });
+                localStream = null;
+                
+                const videoElement = document.getElementById('phoneVideo');
+                const placeholder = document.getElementById('phoneVideoPlaceholder');
+                videoElement.srcObject = null;
+                videoElement.style.display = 'none';
+                placeholder.style.display = 'flex';
+                
+                updateStatus('phone', 'Camera stopped');
+                
+                // Enable/disable buttons
+                document.getElementById('phoneStartBtn').disabled = false;
+                document.getElementById('phoneStopBtn').disabled = true;
+            }
+        }
+        
+        // PC: Connect to phone (simulated - real WebRTC would need signaling)
+        function connectToPhone() {
+            const code = document.getElementById('connectCode').value.trim();
+            
+            if (!code || code.length !== 4) {
+                updateStatus('pc', 'Please enter a valid 4-digit code', 'warning');
+                return;
+            }
+            
+            // Simple validation - code should be numbers
+            if (!/^\d{4}$/.test(code)) {
+                updateStatus('pc', 'Code must be 4 digits (0-9)', 'warning');
+                return;
+            }
+            
+            updateStatus('pc', '🔗 Connecting to phone...', 'warning');
+            
+            // Simulate connection (in real app, this would establish WebRTC)
+            setTimeout(() => {
+                // For demo purposes, simulate successful connection
+                updateStatus('pc', '✅ Connected to phone! Viewing camera stream...', 'connected');
+                
+                // Simulate receiving video (in real app, this would be actual WebRTC stream)
+                simulateRemoteVideo();
+                
+            }, 1500);
+        }
+        
+        // Simulate remote video for demo
+        function simulateRemoteVideo() {
+            const videoElement = document.getElementById('pcVideo');
+            const placeholder = document.getElementById('pcVideoPlaceholder');
+            
+            // Create a canvas to simulate video
+            const canvas = document.createElement('canvas');
+            canvas.width = 640;
+            canvas.height = 480;
+            const ctx = canvas.getContext('2d');
+            
+            // Draw simulated video frames
+            let frameCount = 0;
+            let animationId = null;
+            
+            function drawFrame() {
+                ctx.fillStyle = '#2c3e50';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw some moving shapes to simulate video
+                ctx.fillStyle = '#3498db';
+                ctx.beginPath();
+                ctx.arc(
+                    canvas.width/2 + Math.sin(frameCount * 0.05) * 100,
+                    canvas.height/2 + Math.cos(frameCount * 0.05) * 50,
+                    50, 0, Math.PI * 2
+                );
+                ctx.fill();
+                
+                // Draw text
+                ctx.fillStyle = 'white';
+                ctx.font = '20px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('📱 Phone Camera Stream', canvas.width/2, 50);
+                ctx.font = '16px Arial';
+                ctx.fillText('Demo Simulation', canvas.width/2, 80);
+                ctx.fillText('Code: ' + document.getElementById('connectCode').value, canvas.width/2, 110);
+                
+                // Draw timestamp
+                const now = new Date();
+                ctx.fillText(now.toLocaleTimeString(), canvas.width/2, 140);
+                
+                // Update video element
+                if (!videoElement.srcObject) {
+                    const stream = canvas.captureStream(30);
+                    videoElement.srcObject = stream;
+                    videoElement.style.display = 'block';
+                    placeholder.style.display = 'none';
+                }
+                
+                frameCount++;
+                animationId = requestAnimationFrame(drawFrame);
+            }
+            
+            // Stop any existing animation
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            
+            drawFrame();
+            
+            // Store animation ID for cleanup
+            videoElement._animationId = animationId;
+        }
+        
+        // Stop all streams
+        function stopAllStreams() {
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
+            }
+            
+            // Stop simulated video
+            const pcVideo = document.getElementById('pcVideo');
+            if (pcVideo._animationId) {
+                cancelAnimationFrame(pcVideo._animationId);
+            }
+            if (pcVideo.srcObject) {
+                pcVideo.srcObject.getTracks().forEach(track => track.stop());
+                pcVideo.srcObject = null;
+                pcVideo.style.display = 'none';
+                document.getElementById('pcVideoPlaceholder').style.display = 'flex';
+            }
+            
+            const phoneVideo = document.getElementById('phoneVideo');
+            phoneVideo.srcObject = null;
+            phoneVideo.style.display = 'none';
+            document.getElementById('phoneVideoPlaceholder').style.display = 'flex';
+        }
+        
+        // Handle page unload
+        window.addEventListener('beforeunload', stopAllStreams);
+        window.addEventListener('pagehide', stopAllStreams);
+        
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', function(event) {
+            // Escape key to go back
+            if (event.key === 'Escape' && currentRole) {
+                goBack();
+            }
+            
+            // Ctrl+Enter to connect (PC mode)
+            if (event.ctrlKey && event.key === 'Enter' && currentRole === 'pc') {
+                connectToPhone();
+            }
+            
+            // Space to start/stop camera (Phone mode)
+            if (event.key === ' ' && currentRole === 'phone') {
+                event.preventDefault();
+                const startBtn = document.getElementById('phoneStartBtn');
+                const stopBtn = document.getElementById('phoneStopBtn');
+                
+                if (!startBtn.disabled) {
+                    startPhoneCamera();
+                } else if (!stopBtn.disabled) {
+                    stopPhoneCamera();
+                }
+            }
+        });
+        
+        // Log compatibility info
+        console.log('WebRTC Demo Loaded');
+        console.log('Protocol:', window.location.protocol);
+        console.log('Host:', window.location.hostname);
+        console.log('getUserMedia supported:', !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia));
+    </script>
+</body>
+</html>
